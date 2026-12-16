@@ -1,0 +1,46 @@
+name: Bug report
+description: Report unexpected behavior or an accessibility barrier in Melopita.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. For suspected vulnerabilities, follow the
+        [security policy](https://github.com/MarselOtska/melopita-ai/security/policy).
+        Remove credentials, listener keys, private paths, prompts and code
+        from examples, logs and screenshots.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the operating system, editor, agent and versions that apply.
+      placeholder: |
+        OS and shell:
+        Editor and Melopita extension version:
+        CLI version (melopita --version):
+        Agent:
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a small example workspace. Mention any settings needed to trigger the problem.
+      placeholder: |
+        1. Open ...
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Describe the result or the barrier you encountered. A short, redacted error message can help.
+    validations:
+      required: true

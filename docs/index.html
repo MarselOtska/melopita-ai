@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Review Claude Code and Codex edits in VS Code, one prompt at a time.">
+<title>Melopita — Replay agent edits in VS Code</title>
+<link rel="icon" href="logo/melopita.svg">
+<link rel="stylesheet" href="site.css">
+<header><strong><img src="logo/melopita.svg" width="36" alt="">Melopita</strong><a href="https://github.com/MarselOtska/melopita-ai">GitHub ↗</a></header>
+<main>
+<section>
+<div class="intro">
+<small>01 / 03　 ·　 VS CODE + RUST</small>
+<h1>See every<br><em>edit.</em></h1>
+<p>Follow Claude Code and Codex inside VS Code. Replay their changes, one prompt at a time.</p>
+<a class="cta" href="https://github.com/MarselOtska/melopita-ai/releases/latest">Download Melopita ↗</a>
+</div>
+<div class="stage">
+<div class="stack">
+<div class="sheet back">01　 cart.ts</div>
+<div class="sheet middle">02　 totals.test.ts</div>
+<div class="sheet front">
+<div class="bar">03　 totals.ts <span>●　CODEX</span></div>
+<pre><i>01</i>  function total(items) {
+<i>02</i>    const sum = add(items)
+<del><i>03</i>  − return sum</del>
+<ins><i>03</i>  + <b></b></ins>
+<i>04</i>  }</pre>
+<div class="bar"><button type="button">↻ Replay sample</button><output aria-live="polite"></output></div>
+</div></div></div>
+</section>
+<section class="story"><small>02 / 03　 ·　 REVIEW</small><h2>One prompt.<br><em>Three files.</em></h2>
+<p>“Round the cart total to cents.” A change that sounds small can touch the cart, the calculation and its tests. Open the prompt group to review those edits together.</p></section>
+<section class="story"><small>03 / 03　 ·　 LOCAL SETUP</small><h2>Your editor.<br><em>Your call.</em></h2>
+<p>Install the extension and CLI, then run <code>melopita init</code> to choose which agents to follow. Setup changes agent hooks on your machine.</p>
+<a class="cta" href="https://github.com/MarselOtska/melopita-ai#quick-start">Read the setup guide ↗</a></section>
+</main>
+<footer>Melopita by MarselOtska　 ·　 <a href="https://github.com/MarselOtska/melopita-ai/blob/main/LICENSE">MIT License ↗</a></footer>
+<script src="site.js"></script>
+</html>

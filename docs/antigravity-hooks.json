@@ -1,0 +1,17 @@
+{
+  "melopita-ai": {
+    "PreToolUse": [
+      {
+        "matcher": "^(write_file|edit_file)$",
+        "hooks": [{ "type": "command", "command": "melopita hook --agent antigravity" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(read_file|write_file|edit_file)$",
+        "hooks": [{ "type": "command", "command": "melopita hook --agent antigravity" }]
+      }
+    ],
+    "Stop": [{ "type": "command", "command": "melopita hook --agent antigravity" }]
+  }
+}

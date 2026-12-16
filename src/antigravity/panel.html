@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last AI Changes</title>
+<style>
+:root {
+    color-scheme: light dark;
+    --surface: var(--color-background-primary, Canvas);
+    --ink: var(--color-text-primary, CanvasText);
+    --muted: var(--color-text-secondary, color-mix(in srgb, var(--ink) 70%, var(--surface)));
+    --line: color-mix(in srgb, var(--ink) 19%, var(--surface));
+    --wash: color-mix(in srgb, var(--ink) 6%, var(--surface));
+    --focus: var(--color-border-info, Highlight);
+    font: 14px/1.45 system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--surface);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.toolbar, main { max-width: 64rem; margin-inline: auto; padding-inline: clamp(.65rem, 3vw, 2rem); }
+.toolbar { min-height: 3.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-block: .6rem; }
+label { min-width: 0; display: flex; align-items: center; gap: .65rem; color: var(--muted); font-size: .9rem; }
+button, select { font: inherit; color: var(--ink); }
+select { min-width: 0; max-width: 22rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--surface); font-weight: 600; }
+button { cursor: pointer; border: 0; background: transparent; border-radius: .35rem; }
+:is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#toggle-all { margin-inline-start: auto; min-height: 2.25rem; padding-inline: .55rem; font-size: .85rem; color: var(--muted); }
+main { padding-block: 1rem; }
+#status { margin: 0 0 .75rem; color: var(--muted); overflow-wrap: anywhere; }
+#status:empty { display: none; }
+main:has(#groups:empty) #status { margin: clamp(2.5rem, 11vh, 5rem) auto; text-align: center; }
+.group { border-bottom: 1px solid var(--line); }
+.group-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-inline-end: .25rem; border-radius: .35rem; }
+.group-heading:has([aria-expanded="true"]) { background: var(--wash); }
+.disclosure { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .7rem .45rem; text-align: start; }
+.disclosure::before { content: ""; flex: none; width: .43rem; height: .43rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.disclosure[aria-expanded="true"]::before { transform: translateY(-.12rem) rotate(45deg); }
+.group-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .93rem; font-weight: 600; }
+.count { color: var(--muted); font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+ul { list-style: none; padding: 0; margin: .3rem 0 .7rem .65rem; border-inline-start: 1px solid var(--line); }
+li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: .25rem .25rem .25rem 1rem; }
+.file { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; overflow-wrap: anywhere; }
+.filename { font-size: 1rem; font-weight: 500; }
+.directory { color: var(--muted); font-size: .875rem; }
+.actions { display: flex; align-items: center; gap: .2rem; }
+.actions button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; color: var(--muted); }
+.actions svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.actions .vscode svg { color: light-dark(#1769a0, #75baf0); }
+@media (hover: hover) {
+    button:hover { background: var(--wash); color: var(--ink); }
+    .actions button:hover { color: var(--ink); background: var(--wash); }
+}
+@media (max-width: 32rem) {
+    .file { display: grid; gap: 0; }
+    li { padding-inline-start: .7rem; }
+}
+@media (pointer: coarse) {
+    .actions button, #toggle-all, .disclosure, select { min-height: 44px; }
+    .actions button { min-width: 44px; }
+}
+</style></head><body>
+<header><div class="toolbar">
+    <label>Project <select id="project" disabled></select></label>
+    <button id="toggle-all" type="button" aria-controls="groups" hidden>Collapse all</button>
+</div></header>
+<main><p id="status" role="status">Connecting…</p><div id="groups"></div></main>
+<svg hidden aria-hidden="true"><symbol id="vscode" viewBox="0 0 24 24"><path d="M17.5 2 22 4v16l-4.5 2-9-8-4 3L2 16V8l2.5-1 4 3zM5 10v4l2.1-2zm5.8 2 6.7 5V7z"/></symbol><symbol id="antigravity-ide" viewBox="0 0 24 24"><path d="M2 19c4-1 5.3-6.1 7.3-11.3C10 5.7 10.8 5 12 5s2 .7 2.7 2.7C16.7 12.9 18 18 22 19l-.6 2c-5.7-.8-8-6.3-9.4-10.5C10.6 14.7 8.3 20.2 2.6 21z"/></symbol></svg>
+<script>
+const el = id => document.getElementById(id);
+let requestId = 0, project, generation = 0, polling, loadingProjects = false, revision;
+const pending = new Map();
+function send(method, params, id) { parent.postMessage({jsonrpc:"2.0", method, params, id}, "*"); }
+function call(method, params, timeout = 10000) {
+    const id = ++requestId;
+    return new Promise((resolve,reject) => {
+        const timer = setTimeout(() => {pending.delete(id); reject(Error("Panel connection timed out"));}, timeout);
+        pending.set(id, {resolve,reject,timer});
+        send(method,params,id);
+    });
+}
+window.addEventListener("message", event => {
+    const msg = event.data;
+    if (event.source !== parent || !msg || msg.jsonrpc !== "2.0") return;
+    const request = pending.get(msg.id);
+    if (!request) return;
+    clearTimeout(request.timer); pending.delete(msg.id);
+    if(msg.error) request.reject(Error(msg.error.message)); else request.resolve(msg.result);
+});
+const toggleAll = el("toggle-all");
+function setExpanded(group, open) {
+    group.querySelector(".disclosure").setAttribute("aria-expanded", String(open));
+    group.querySelector("ul").hidden = !open;
+}
+function updateToggle() {
+    const list = el("groups");
+    toggleAll.hidden = list.childElementCount < 2;
+    toggleAll.textContent = list.querySelector('[aria-expanded="true"]') ? "Collapse all" : "Expand all";
+}
+toggleAll.onclick = () => {
+    const list = el("groups");
+    const expand = !list.querySelector('[aria-expanded="true"]');
+    for (const group of list.children) setExpanded(group, expand);
+    updateToggle();
+};
+
+function editorActions(tool, target, description) {
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const all = tool === "open_group";
+    for (const [editor, label] of [["antigravity-ide","Antigravity IDE"], ["vscode","VS Code"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = editor;
+        button.title = (all ? "Open all files in " : "Open in ") + label;
+        button.setAttribute("aria-label", button.title + " · " + description);
+        button.dataset.action = (all ? "group" : target.file) + "/" + editor;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+        const use = document.createElementNS(svg.namespaceURI,"use");
+        use.setAttribute("href","#" + editor);
+        svg.setAttribute("aria-hidden","true"); svg.append(use); button.append(svg);
+        button.onclick = async () => {
+            const selected = project;
+            button.disabled = true;
+            try {
+                const result = await call("tools/call",{name:tool,arguments:{project:selected,...target,editor}});
+                if (result.isError) throw Error(result.content?.[0]?.text || "Could not open files");
+                const failed = result._meta?.failed;
+                if (failed) throw Error(`Could not open ${failed} ${failed === 1 ? "file" : "files"} in ${label}.`);
+            } catch(error) {
+                if (selected === project) el("status").textContent = error.message;
+            } finally { button.disabled = false; }
+        };
+        actions.append(button);
+    }
+    return actions;
+}
+
+function render(groups) {
+    const list = el("groups");
+    const previous = new Map(Array.from(list.children, node => [node.dataset.group, !node.querySelector("ul").hidden]));
+    const focused = document.activeElement;
+    const focusedGroup = focused.closest(".group")?.dataset.group;
+    list.replaceChildren(...groups.map((group, index) => {
+        const section = document.createElement("section");
+        section.className = "group";
+        section.dataset.group = group.id;
+        const heading = document.createElement("div");
+        heading.className = "group-heading";
+        const summary = document.createElement("button");
+        summary.type = "button";
+        summary.className = "disclosure";
+        const title = document.createElement("span");
+        title.className = "group-title";
+        title.textContent = group.title;
+        const count = document.createElement("span");
+        count.className = "count";
+        count.textContent = group.files.length + (group.files.length === 1 ? " file" : " files");
+        summary.append(title, count);
+        const files = document.createElement("ul");
+        files.id = "group-files-" + index;
+        summary.setAttribute("aria-controls", files.id);
+        summary.onclick = () => { setExpanded(section, files.hidden); updateToggle(); };
+        heading.append(summary, editorActions("open_group", {group:group.id}, group.title));
+        for (const file of group.files) {
+            const row = document.createElement("li"), fileLabel = document.createElement("div");
+            fileLabel.className = "file";
+            fileLabel.title = file.path;
+            const split = Math.max(file.path.lastIndexOf("/"), file.path.lastIndexOf("\\"));
+            const name = document.createElement("span");
+            name.className = "filename";
+            name.textContent = file.path.slice(split + 1);
+            fileLabel.append(name);
+            if (split > 0) {
+                const directory = document.createElement("span");
+                directory.className = "directory";
+                directory.textContent = file.path.slice(0, split);
+                fileLabel.append(directory);
+            }
+            row.append(fileLabel, editorActions("open_file", {file:file.id}, file.path));
+            files.append(row);
+        }
+        section.append(heading, files);
+        setExpanded(section, previous.get(group.id) ?? index === 0);
+        return section;
+    }));
+    updateToggle();
+    if (focusedGroup !== undefined) {
+        const group = Array.from(list.children).find(node => node.dataset.group === focusedGroup);
+        const button = Array.from(group?.querySelectorAll("button") ?? []).find(b => b.dataset.action === focused.dataset.action);
+        (button ?? group?.querySelector(".disclosure") ?? el("project")).focus({preventScroll: true});
+    }
+    el("status").textContent = groups.length ? "" : "Waiting for modified files";
+}
+let timer;
+function schedule(delay) { clearTimeout(timer); timer = setTimeout(poll, delay); }
+function selectProject(id) {
+    generation++;
+    project = id;
+    revision = undefined;
+    el("groups").replaceChildren();
+    updateToggle();
+    el("status").textContent = id ? "Waiting for modified files" : "No local projects available";
+    el("project").value = id || "";
+    schedule(0);
+}
+el("project").onchange = () => selectProject(el("project").value);
+async function loadProjects() {
+    if (loadingProjects || document.hidden) return;
+    loadingProjects = true;
+    try {
+        const result = await call("tools/call",{name:"list_projects",arguments:{}});
+        const projects = result._meta?.projects;
+        if (!Array.isArray(projects)) throw Error("Could not load projects");
+        const select = el("project");
+        if (select.length !== projects.length || projects.some((p,i) =>
+            select.options[i].value !== p.id || select.options[i].text !== p.name)) {
+            select.replaceChildren(...projects.map(p => new Option(p.name,p.id)));
+        }
+        select.disabled = !projects.length;
+        if (!project || !projects.some(p => p.id === project)) selectProject(projects[0]?.id);
+        else select.value = project;
+    } catch (error) {
+        el("status").textContent = error.message;
+    } finally { loadingProjects = false; }
+}
+async function poll() {
+    if (!project || polling === generation || document.hidden) return;
+    const active = generation;
+    polling = active;
+    try {
+        const result = await call("tools/call",{name:"list_changes",arguments:{project,after:revision}});
+        if (active !== generation) return;
+        if (result.isError) throw Error(result.content?.[0]?.text || "Could not read changes");
+        if (result._meta.groups) render(result._meta.groups);
+        revision = result._meta.revision;
+    } catch(error) {
+        if (active === generation) { el("status").textContent = error.message; revision = undefined; }
+    } finally {
+        if (polling === active) polling = undefined;
+        if (active === generation) schedule(1200);
+    }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) {loadProjects();schedule(0);} });
+call("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"last-ai-changes",version:"1.0.0"},appCapabilities:{}})
+    .then(()=>{send("ui/notifications/initialized",{});send("ui/notifications/size-changed",{height:540});loadProjects();setInterval(loadProjects,30000);})
+    .catch(error=>{el("status").textContent=error.message;});
+</script></body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "ide-live-use",
+  "version": "0.1.0",
+  "description": "Shows Claude Code edits in your editor while they are being written, through the local Melopita CLI.",
+  "author": { "name": "Melopita" },
+  "license": "MIT"
+}

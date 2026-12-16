@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "strict": true,
+    "removeComments": true,
+    "noUnusedLocals": true,
+    "types": ["node", "vscode"],
+    "outDir": "out",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}

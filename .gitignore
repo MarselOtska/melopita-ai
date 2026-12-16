@@ -1,0 +1,18 @@
+/target/
+/vscode/node_modules/
+/vscode/out/
+/vscode/*.vsix
+/vscode/dist/
+/vscode/bin/
+# Local plans, launch drafts and working notes
+/docs/local/
+/.claude/
+/.codex/
+/.melopita/
+/.vscode/
+/.codegraph/
+.env
+.env.*
+!.env.example
+
+/*.vsix

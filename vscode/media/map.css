@@ -1,0 +1,76 @@
+:root {
+    --added: var(--vscode-gitDecoration-addedResourceForeground, #73c991);
+    --removed: var(--vscode-gitDecoration-deletedResourceForeground, #f14c4c);
+    --changed: var(--vscode-gitDecoration-modifiedResourceForeground, #e2c08d);
+    --line: var(--vscode-editorWidget-border, #555);
+    --box: var(--vscode-editorWidget-background, #252526);
+    --text: var(--vscode-foreground);
+    --muted: var(--vscode-descriptionForeground);
+}
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+body { display: flex; flex-direction: column; color: var(--text); font-family: var(--vscode-font-family); font-size: 12px; }
+header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#tabs { display: flex; gap: 2px; }
+.tab { background: transparent; color: var(--muted); border: none; padding: 4px 10px; border-bottom: 2px solid transparent; cursor: pointer; font: inherit; }
+.tab:hover { color: var(--text); }
+.tab.selected { color: var(--text); border-bottom-color: var(--vscode-focusBorder); }
+select, .action { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--line)); padding: 3px 6px; font: inherit; }
+#compare { max-width: 420px; }
+.action { cursor: pointer; }
+.spacer { flex: 1; }
+.legend { display: flex; gap: 10px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 2px solid; border-radius: 2px; }
+.legend .l-added::before { border-color: var(--added); }
+.legend .l-changed::before { border-color: var(--changed); }
+.legend .l-removed::before { border-color: var(--removed); border-style: dashed; }
+#summary { padding: 4px 10px; color: var(--muted); border-bottom: 1px solid var(--line); }
+main { position: relative; flex: 1; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; user-select: none; }
+#canvas.dragging { cursor: grabbing; }
+#empty { position: absolute; top: 40%; width: 100%; text-align: center; color: var(--muted); }
+footer { padding: 3px 10px; color: var(--muted); border-top: 1px solid var(--line); }
+
+text { fill: var(--text); font-family: var(--vscode-editor-font-family, monospace); font-size: 12px; }
+text.center { text-anchor: middle; }
+text.end { text-anchor: end; }
+.label { font-weight: 600; }
+.detail, .note { fill: var(--muted); font-size: 11px; }
+.group rect { fill: none; stroke: var(--line); stroke-dasharray: 4 3; }
+.group-label { fill: var(--muted); font-weight: 600; }
+
+.node .shape { fill: var(--box); stroke: var(--line); stroke-width: 1.2; }
+.node.clickable { cursor: pointer; }
+.node.clickable:hover .shape { stroke: var(--vscode-focusBorder); }
+.node-layout .shape { stroke-dasharray: 2 2; }
+.node-database .shape { fill: var(--vscode-badge-background, #4d4d4d); }
+.divider { stroke: var(--line); }
+.status-added > .shape, .group.status-added rect { stroke: var(--added); stroke-width: 2.2; }
+.status-changed > .shape { stroke: var(--changed); stroke-width: 2.2; }
+.status-removed > .shape { stroke: var(--removed); stroke-width: 2; stroke-dasharray: 5 4; }
+.node.status-removed { opacity: 0.6; }
+.row-bg.status-added { fill: var(--added); opacity: 0.15; }
+.row-bg.status-changed { fill: var(--changed); opacity: 0.15; }
+.row-bg.status-removed { fill: var(--removed); opacity: 0.15; }
+text.row.status-removed { text-decoration: line-through; fill: var(--muted); }
+
+.edge { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: 0.7; }
+.edge-http, .edge-call { stroke-dasharray: 6 4; }
+.edge-db { stroke-width: 1.8; }
+.edge.status-added { stroke: var(--added); opacity: 1; stroke-width: 2.2; }
+.edge.status-removed { stroke: var(--removed); opacity: 0.8; stroke-dasharray: 3 3; }
+.edge.status-changed { stroke: var(--changed); opacity: 1; }
+marker path { stroke: none; }
+#arrow-same path { fill: var(--muted); }
+#arrow-added path { fill: var(--added); }
+#arrow-removed path { fill: var(--removed); }
+#arrow-changed path { fill: var(--changed); }
+
+.finding circle { fill: var(--vscode-editorWarning-foreground, #cca700); }
+.finding text { fill: #000; font-weight: 700; }
+
+/* The agent is working here. */
+.node.active > .shape { stroke-width: 3; animation: pulse 1.2s ease-in-out infinite; }
+.node.active[data-agent="Claude Code"] > .shape { stroke: #f29455; }
+.node.active[data-agent="Codex"] > .shape, .node.active[data-agent="Codex Desktop"] > .shape { stroke: #559dff; }
+@keyframes pulse { 50% { stroke-opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .node.active > .shape { animation: none; } }

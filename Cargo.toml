@@ -1,0 +1,30 @@
+[package]
+name = "melopita-cli"
+version = "0.1.6"
+edition = "2024"
+description = "Observe local coding agent activity"
+license = "MIT"
+
+[[bin]]
+name = "melopita"
+path = "src/main.rs"
+
+[dependencies]
+anstream = "0.6"
+console = "0.15"
+getrandom = "0.3"
+hmac = "0.12"
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+regex-lite = "0.1"
+
+# melopita runs as several long-lived processes (listener, panel, terminal hosts):
+# a smaller binary means fewer pages mapped for each of them.
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = true
+strip = true

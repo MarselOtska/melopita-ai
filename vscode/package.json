@@ -1,0 +1,153 @@
+{
+  "name": "melopita",
+  "displayName": "Melopita",
+  "publisher": "MarselOtska",
+  "version": "0.1.28",
+  "description": "Watch Claude Code and Codex work: every edit replayed live in your editor, grouped per prompt.",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/MarselOtska/melopita-ai.git", "directory": "vscode" },
+  "galleryBanner": { "color": "#15161B", "theme": "dark" },
+  "keywords": ["claude code", "codex", "ai agent", "coding agent", "replay", "diff", "review", "hooks"],
+  "private": true,
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["AI", "Visualization", "Other"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "main": "./out/startup.js",
+  "activationEvents": ["*", "onWebviewPanel:melopita.controls"],
+  "contributes": {
+    "colors": [
+      { "id": "melopita.codexTerminal", "description": "Codex terminal tab icon", "defaults": { "dark": "#559DFF", "light": "#1559A6", "highContrast": "#8DBFFF", "highContrastLight": "#114780" } },
+      { "id": "melopita.claudeTerminal", "description": "Claude Code terminal tab icon", "defaults": { "dark": "#F29455", "light": "#A04713", "highContrast": "#FFB275", "highContrastLight": "#803508" } }
+    ],
+    "icons": {
+      "melopita-bee": { "description": "Melopita bee", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E001" } },
+      "melopita-open": { "description": "Melopita startup bee, eyes open", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E010" } },
+      "melopita-left-half": { "description": "Melopita startup bee, glancing left", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E011" } },
+      "melopita-left": { "description": "Melopita startup bee, looking left", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E012" } },
+      "melopita-right-half": { "description": "Melopita startup bee, glancing right", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E013" } },
+      "melopita-right": { "description": "Melopita startup bee, looking right", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E014" } },
+      "melopita-blink-half": { "description": "Melopita startup bee, half-closed eyes", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E015" } },
+      "melopita-blink": { "description": "Melopita startup bee, closed eyes", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E016" } },
+      "melopita-sleepy": { "description": "Melopita startup bee, sleepy eyes", "default": { "fontPath": "./media/melopita.woff", "fontCharacter": "\\E017" } }
+    },
+    "views": { "explorer": [{ "id": "melopita.groups", "name": "Last AI Changes", "visibility": "visible", "when": "isWorkspaceTrusted && melopita.active" }] },
+    "viewsWelcome": [
+      { "view": "melopita.groups", "when": "!melopita.groupsFiltered", "contents": "Agent edits will appear here.\n[Set Up Agents](command:melopita.setup)\n[Collect Open Tabs](command:melopita.collectTabs)" },
+      { "view": "melopita.groups", "when": "melopita.groupsFiltered", "contents": "No changes from the selected agents.\n[Show All Agents](command:melopita.clearGroupFilter)" }
+    ],
+    "submenus": [{ "id": "melopita.sendToMenu", "label": "Send to" }],
+    "menus": {
+      "editor/context": [{ "submenu": "melopita.sendToMenu", "when": "isWorkspaceTrusted && editorHasSelection && resourceScheme == file", "group": "navigation@9" }],
+      "melopita.sendToMenu": [
+        { "command": "melopita.sendTo.codex", "when": "melopita.sendTo.codex", "group": "1_ide@1" },
+        { "command": "melopita.sendTo.claude", "when": "melopita.sendTo.claude", "group": "1_ide@2" },
+        { "command": "melopita.sendTo.antigravity", "when": "melopita.sendTo.antigravity", "group": "1_ide@3" },
+        { "command": "melopita.sendTo.codexDesktop", "when": "melopita.sendTo.codexDesktop", "group": "2_desktop@1" },
+        { "command": "melopita.sendTo.claudeDesktop", "when": "melopita.sendTo.claudeDesktop", "group": "2_desktop@2" },
+        { "command": "melopita.sendTo.antigravityDesktop", "when": "melopita.sendTo.antigravityDesktop", "group": "2_desktop@3" },
+        { "command": "melopita.sendTo.codexCli", "when": "melopita.sendTo.codexCli", "group": "3_cli@1" },
+        { "command": "melopita.sendTo.claudeCli", "when": "melopita.sendTo.claudeCli", "group": "3_cli@2" }
+      ],
+      "editor/title": [{ "command": "melopita.browseGroups", "when": "isWorkspaceTrusted && melopita.active", "group": "navigation@1" }],
+      "view/title": [
+        { "command": "melopita.showMap", "when": "view == melopita.groups", "group": "navigation@0" },
+        { "command": "melopita.filterGroups", "when": "view == melopita.groups && !melopita.groupsFiltered", "group": "navigation" },
+        { "command": "melopita.filterGroups.active", "when": "view == melopita.groups && melopita.groupsFiltered", "group": "navigation" },
+        { "command": "melopita.chooseFollow", "when": "view == melopita.groups", "group": "navigation" },
+        { "command": "melopita.collectTabs", "when": "view == melopita.groups", "group": "navigation" },
+        { "command": "melopita.refreshGroups", "when": "view == melopita.groups", "group": "navigation" }
+      ],
+      "view/item/context": [{ "command": "melopita.renameGroup", "when": "view == melopita.groups && viewItem == melopitaGroup" }],
+      "commandPalette": [
+        { "command": "melopita.sendTo.codex", "when": "false" },
+        { "command": "melopita.sendTo.claude", "when": "false" },
+        { "command": "melopita.sendTo.antigravity", "when": "false" },
+        { "command": "melopita.sendTo.codexDesktop", "when": "false" },
+        { "command": "melopita.sendTo.claudeDesktop", "when": "false" },
+        { "command": "melopita.sendTo.antigravityDesktop", "when": "false" },
+        { "command": "melopita.sendTo.codexCli", "when": "false" },
+        { "command": "melopita.sendTo.claudeCli", "when": "false" },
+        { "command": "melopita.renameGroup", "when": "false" },
+        { "command": "melopita.filterGroups.active", "when": "false" },
+        { "command": "melopita.clearGroupFilter", "when": "melopita.groupsFiltered" },
+        { "command": "melopita.installCli", "when": "melopita.hasInstaller" }
+      ]
+    },
+    "commands": [
+      { "command": "melopita.showControls", "category": "Melopita", "title": "Show Controls", "enablement": "isWorkspaceTrusted" },
+      { "command": "melopita.setup", "category": "Melopita", "title": "Set Up Agents" },
+      { "command": "melopita.installCli", "category": "Melopita", "title": "Install CLI Globally" },
+      { "command": "melopita.sendTo", "category": "Melopita", "title": "Send to…", "enablement": "isWorkspaceTrusted && editorHasSelection && resourceScheme == file" },
+      { "command": "melopita.sendTo.codex", "title": "Codex · IDE" },
+      { "command": "melopita.sendTo.claude", "title": "Claude Code · IDE" },
+      { "command": "melopita.sendTo.antigravity", "title": "Antigravity · IDE" },
+      { "command": "melopita.sendTo.codexDesktop", "title": "Codex · Desktop" },
+      { "command": "melopita.sendTo.claudeDesktop", "title": "Claude · Desktop" },
+      { "command": "melopita.sendTo.antigravityDesktop", "title": "Antigravity · Desktop" },
+      { "command": "melopita.sendTo.codexCli", "title": "Codex · CLI" },
+      { "command": "melopita.sendTo.claudeCli", "title": "Claude Code · CLI" },
+      { "command": "melopita.showMap", "title": "Show Project Map", "category": "Melopita", "icon": "$(type-hierarchy)", "enablement": "isWorkspaceTrusted" },
+      { "command": "melopita.browseGroups", "title": "Browse Change Groups", "category": "Melopita", "icon": "$(layers)" },
+      { "command": "melopita.filterGroups", "category": "Melopita", "title": "Filter Change Groups by Agent", "icon": "$(filter)" },
+      { "command": "melopita.filterGroups.active", "category": "Melopita", "title": "Filter Change Groups by Agent (Active)", "icon": "$(filter-filled)" },
+      { "command": "melopita.clearGroupFilter", "category": "Melopita", "title": "Show Change Groups from All Agents" },
+      { "command": "melopita.collectTabs", "category": "Melopita", "title": "Collect Open Tabs", "icon": "$(library)" },
+      { "command": "melopita.refreshGroups", "category": "Melopita", "title": "Refresh Group Commits", "icon": "$(refresh)" },
+      { "command": "melopita.renameGroup", "category": "Melopita", "title": "Rename Group" },
+      { "command": "melopita.toggleFollow", "category": "Melopita", "title": "Toggle Follow" },
+      { "command": "melopita.chooseFollow", "category": "Melopita", "title": "Choose Agent to Follow", "icon": "$(melopita-bee)" },
+      { "command": "melopita.setSpeed", "category": "Melopita", "title": "Set Typing Speed" },
+      { "command": "melopita.pausePlayback", "category": "Melopita", "title": "Pause or Resume Playback" },
+      { "command": "melopita.skipPlayback", "category": "Melopita", "title": "Skip to Result" }
+    ],
+    "configuration": {
+      "title": "Melopita",
+      "properties": {
+        "melopita.defaultFollow": {
+          "type": "string", "scope": "application", "default": "off",
+          "pattern": "^(auto|off|agent:[a-z0-9][a-z0-9._-]{0,63})$",
+          "description": "Follow mode for projects without a local choice. Set auto, off or agent:<provider> (for example agent:codex), or choose a default in Melopita: Show Controls."
+        },
+        "melopita.charactersPerSecond": {
+          "type": ["integer", "string"], "pattern": "^auto$", "minimum": 1, "maximum": 500, "default": "auto", "scope": "window",
+          "description": "Use auto to adjust typing speed to the text still to show, queued edits included, or set a manual speed in characters per second (1–500)."
+        },
+        "melopita.maxSecondsPerEdit": {
+          "type": ["integer", "null"], "minimum": 1, "maximum": 120, "default": null, "scope": "window",
+          "description": "Maximum playback time per edit in seconds, excluding pauses. Leave unset for 16 seconds in Auto or 6 in Manual. Queued edits speed up playback. Edits waiting 10 seconds or longer open at the result."
+        },
+        "melopita.agentTerminals": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 3,
+      "scope": "window",
+      "markdownDescription": "Terminal tabs each agent can use at once for `melopita run`. Further commands wait in line until a tab is free. Commands run one after another share the first tab, which keeps its directory and variables."
+    },
+        "melopita.terminalIdleMinutes": {
+          "type": ["integer", "null"], "minimum": 3, "default": 5, "scope": "window",
+          "markdownDescription": "Close idle extra agent tabs after this many minutes, or sooner when all known sessions using the tab end. Active processes, PowerShell jobs or inconclusive checks postpone closure by another interval. The first tab and tabs used manually stay open. Closing a tab discards its shell state. Set to `null` to disable automatic closure."
+        },
+    "melopita.structureSnapshots": {
+          "type": "boolean", "default": true, "scope": "resource",
+          "description": "After each prompt, run `melopita map` in the background and show what the change group did to the project structure (tables, routes, pages, module dependencies). It runs in the editor only and adds nothing to the agent's context. Applies when the folder's listener starts."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p . && node scripts/build-info.cjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "test:host": "npm run build && node test/host/run.cjs",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/vscode": "1.95.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change to an Melopita workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public. Use fictional examples and leave out private
+        prompts, code and credentials. For suspected vulnerabilities, follow
+        the [security policy](https://github.com/MarselOtska/melopita-ai/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your current workflow, the tools involved and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How would you like Melopita to behave?
+      description: A short example of the command or editor interaction would help.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried so far?
+      description: Mention any workarounds and what they leave unresolved.
